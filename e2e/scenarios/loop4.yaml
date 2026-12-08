@@ -1,0 +1,101 @@
+# S4-E2E-003 场景定义 · loop4 知识库 / SOP / 价格与标签新版本
+# 前提：baseline 已灌入；v2 版本通过管理接口激活，是唯一的管理接口回退点。
+scenario: loop4
+title: 配置与知识链路（文档 12 / SOP 6 / 价格 v2 / 标签 v2）
+description: 覆盖知识文档与 SOP 模板沉淀，以及价格规则与标签字典的版本升级；两个版本激活走管理接口，其余全部走业务接口。
+requires: [baseline]
+pools:
+  doc_types: [sop, policy, template, guide]
+  doc_status: [draft, published, archived]
+imports:
+  org:
+    kind: organization
+    external_key: "e2e:baseline:org"
+collections:
+  - id: doc
+    kind: knowledge_doc
+    count: 12
+    external_key: "doc/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      title: "示例知识文档 {index:03d}"
+      doc_type: "{cycle:doc_types}"
+      status: "{cycle:doc_status}"
+      version: "=1 + index % 3"
+      summary: "示例摘要，用于联调检索与列表分页。"
+  - id: sop
+    kind: sop_template
+    count: 6
+    external_key: "sop/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      code: "SOP-L4-{index:02d}"
+      title: "示例 SOP 模板 {index:02d}"
+      steps:
+        - step: 1
+          action: "受理"
+        - step: 2
+          action: "复核"
+        - step: 3
+          action: "归档"
+      status: "published"
+  - id: price_v2
+    kind: price_rule_set
+    count: 1
+    external_key: "price/version-2"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      version: 2
+      currency: "CNY"
+      effective_from: "2026-07-01"
+      status: "draft"
+      rules:
+        - code: "OFFICE-STD"
+          unit: "seat_month"
+          amount_cents: 520000
+        - code: "ZONE-STD"
+          unit: "seat_month"
+          amount_cents: 130000
+  - id: tag_v2
+    kind: tag_dictionary
+    count: 1
+    external_key: "tags/version-2"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      version: 2
+      status: "draft"
+      dictionaries:
+        - code: "industry"
+          name: "行业"
+          values: [科技服务, 专业服务, 文化创意, 先进制造, 医疗健康, 新能源]
+        - code: "lease_term"
+          name: "租期"
+          values: [半年, 一年, 两年]
+actions:
+  - id: activate_price_v2
+    collection: price_v2
+    path: "/api/v1/_admin/pricing/rule-sets/{id}/activate"
+    method: POST
+    via: admin
+  - id: activate_tag_v2
+    collection: tag_v2
+    path: "/api/v1/_admin/tags/dictionaries/{id}/activate"
+    method: POST
+    via: admin
+expect:
+  knowledge_doc: 12
+  sop_template: 6
+  price_rule_set: 1
+  tag_dictionary: 1

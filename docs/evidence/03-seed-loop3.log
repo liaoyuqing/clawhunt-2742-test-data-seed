@@ -1,0 +1,24 @@
+﻿# python -m e2e.tools.seed --scenario loop3
+# exit=0 elapsed=0.6s
+scenario  : loop3 - ��Դ�Խ���·������ 10 / ���� 10 / ƥ�� 20��
+target    : http://loopback:18321 (env=test)
+batch     : seed-loop3-ca68e354
+plan      : 40 records in 3 collections
+[warn] E2E_ENV is not set; assuming 'test' (set E2E_ENV explicitly in CI)
+imports   : company=100, org=1
+
+object        created  skipped  failed  fallback
+------------  -------  -------  ------  --------
+supply             10        0       0         0
+demand             10        0       0         0
+match_record       20        0       0         0
+TOTAL              40        0       0         0
+
+verify (business list APIs, external_key_prefix=e2e:loop3:)
+object        expected  actual  result
+------------  --------  ------  ------
+supply              10      10    PASS
+demand              10      10    PASS
+match_record        20      20    PASS
+result: PASS (created=40 skipped=0 failed=0) in 0.4s
+

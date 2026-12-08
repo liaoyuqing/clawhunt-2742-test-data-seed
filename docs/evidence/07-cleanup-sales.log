@@ -1,0 +1,39 @@
+﻿# python -m e2e.tools.cleanup --scenario sales
+# exit=0 elapsed=1.5s
+batch     : seed-sales-22f63ad8
+target    : http://loopback:18321 (env=test)
+[warn] E2E_ENV is not set; assuming 'test' (set E2E_ENV explicitly in CI)
+
+object       found  soft-del  already  blocked  purged  remaining
+-----------  -----  --------  -------  -------  ------  ---------
+visit           60        60        0        0      60          0
+quote           30        30        0        0      30          0
+deal            15        15        0        0      15          0
+opportunity     30        30        0        0      30          0
+lead            30        30        0        0      30          0
+TOTAL          165       165        0        0     165          0
+
+live totals, all batches (before -> after)
+object              before  after
+------------------  ------  -----
+deal                    23      8
+demand                  10     10
+knowledge_doc           12     12
+lead                    50     20
+lease                   12     12
+match_record            20     20
+member_application      12     12
+member_company          20     20
+member_contact          12     12
+opportunity             50     20
+organization             1      1
+price_rule_set           1      1
+quote                   50     20
+site                     1      1
+sop_template             6      6
+staff_user              14     14
+supply                  10     10
+tag_dictionary           1      1
+visit                  100     40
+result: PASS (found=165 soft-deleted=165 purged=165 remaining=0) in 1.2s
+

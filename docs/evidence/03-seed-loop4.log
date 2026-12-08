@@ -1,0 +1,32 @@
+﻿# python -m e2e.tools.seed --scenario loop4
+# exit=0 elapsed=0.4s
+scenario  : loop4 - ������֪ʶ��·���ĵ� 12 / SOP 6 / �۸� v2 / ��ǩ v2��
+target    : http://loopback:18321 (env=test)
+batch     : seed-loop4-3c36d4dd
+plan      : 20 records in 4 collections
+[warn] E2E_ENV is not set; assuming 'test' (set E2E_ENV explicitly in CI)
+imports   : org=1
+
+object          created  skipped  failed  fallback
+--------------  -------  -------  ------  --------
+knowledge_doc        12        0       0         0
+sop_template          6        0       0         0
+price_rule_set        1        0       0         1
+tag_dictionary        1        0       0         1
+TOTAL                20        0       0         2
+
+actions
+action             collection  via    calls  failed  status
+-----------------  ----------  -----  -----  ------  ------
+activate_price_v2    price_v2  admin      1       0      ok
+activate_tag_v2        tag_v2  admin      1       0      ok
+
+verify (business list APIs, external_key_prefix=e2e:loop4:)
+object          expected  actual  result
+--------------  --------  ------  ------
+knowledge_doc         12      12    PASS
+sop_template           6       6    PASS
+price_rule_set         1       1    PASS
+tag_dictionary         1       1    PASS
+result: PASS (created=20 skipped=0 failed=0) in 0.2s
+

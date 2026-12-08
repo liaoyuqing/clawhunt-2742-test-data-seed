@@ -1,0 +1,23 @@
+﻿# python -m e2e.tools.cleanup --scenario baseline
+# exit=0 elapsed=0.5s
+batch     : seed-baseline-2abdc1af
+target    : http://loopback:18321 (env=test)
+[warn] E2E_ENV is not set; assuming 'test' (set E2E_ENV explicitly in CI)
+
+object          found  soft-del  already  blocked  purged  remaining
+--------------  -----  --------  -------  -------  ------  ---------
+member_company     20        20        0        0      20          0
+staff_user         14        14        0        0      14          0
+site                1         1        0        0       1          0
+organization        1         1        0        0       1          0
+TOTAL              36        36        0        0      36          0
+
+live totals, all batches (before -> after)
+object          before  after
+--------------  ------  -----
+member_company      20      0
+organization         1      0
+site                 1      0
+staff_user          14      0
+result: PASS (found=36 soft-deleted=36 purged=36 remaining=0) in 0.3s
+

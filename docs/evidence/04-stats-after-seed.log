@@ -1,0 +1,30 @@
+﻿{
+    "run_id":  null,
+    "counts":  {
+                   "deal":  23,
+                   "demand":  10,
+                   "floor":  3,
+                   "knowledge_doc":  12,
+                   "lead":  50,
+                   "lease":  12,
+                   "match_record":  20,
+                   "member_application":  12,
+                   "member_company":  100,
+                   "member_contact":  312,
+                   "open_zone":  6,
+                   "opportunity":  50,
+                   "organization":  1,
+                   "price_rule_set":  2,
+                   "private_office":  40,
+                   "quote":  50,
+                   "role_assignment":  14,
+                   "site":  1,
+                   "sop_template":  6,
+                   "staff_user":  14,
+                   "supply":  10,
+                   "tag_dictionary":  2,
+                   "visit":  100,
+                   "workstation":  300
+               },
+    "total":  1150
+}

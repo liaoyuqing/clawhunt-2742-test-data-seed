@@ -1,0 +1,117 @@
+# S4-E2E-003 场景定义 · sales 端到端销售大场景
+# 前提：baseline 已灌入（组织 / 场地 / 员工引用基线记录）。
+scenario: sales
+title: 端到端销售（线索 30 / 拜访 60 / 商机 30 / 报价 30 / 成交 15）
+description: 一次对话即触发全链路的回归场景，规模比 loop1 大，用于分页、列表筛选与仪表盘口径的端到端验证。
+requires: [baseline]
+pools:
+  sources: [website, referral, walk_in, event, outbound]
+  lead_stages: [new, contacted, visit_booked, quoted, lost]
+  visit_status: [booked, done]
+  opportunity_stages: [lead, qualified, proposal, won, lost]
+  quote_status: [draft, sent, accepted, rejected]
+  deal_status: [signed, pending]
+  visit_slots: ["2026-04-06T10:00:00", "2026-04-07T11:30:00", "2026-04-08T15:00:00"]
+imports:
+  org:
+    kind: organization
+    external_key: "e2e:baseline:org"
+  site:
+    kind: site
+    external_key: "e2e:baseline:site"
+  staff:
+    kind: staff_user
+    external_key_prefix: "e2e:baseline:staff/"
+collections:
+  - id: lead
+    kind: lead
+    count: 30
+    external_key: "lead/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: site_id
+        collection: site
+        index: "1"
+      - field: owner_user_id
+        collection: staff
+        index: "=(index - 1) % count + 1"
+    fields:
+      company_name: "销售线索企业{index:03d}"
+      contact_name: "销售联系人{index:03d}"
+      mobile: "135{index:04d}0000"
+      source: "{cycle:sources}"
+      stage: "{cycle:lead_stages}"
+  - id: visit
+    kind: visit
+    per_parent: true
+    parent: lead
+    parent_ref: lead_id
+    count: 2
+    external_key: "visit/{parent_index:03d}/{index:01d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: host_user_id
+        collection: staff
+        index: "=(parent_index - 1) % count + 1"
+    fields:
+      scheduled_at: "{cycle:visit_slots}"
+      status: "{cycle:visit_status}"
+  - id: opportunity
+    kind: opportunity
+    per_parent: true
+    parent: lead
+    parent_ref: lead_id
+    count: 1
+    external_key: "opportunity/{parent_index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      title: "销售商机·销售线索企业{parent_index:03d}"
+      stage: "{cycle:opportunity_stages}"
+      amount_cents: "=(4 + parent_index % 6) * 480000 * 12"
+      expected_close_on: "2026-08-31"
+  - id: quote
+    kind: quote
+    count: 30
+    external_key: "quote/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: lead_id
+        collection: lead
+        index: "=(index - 1) % count + 1"
+    fields:
+      quote_no: "Q-S-{index:03d}"
+      seat_count: "=4 + index % 6"
+      monthly_price_cents: 480000
+      total_cents: "=(4 + index % 6) * 480000 * 12"
+      status: "{cycle:quote_status}"
+      valid_until: "2026-06-30"
+  - id: deal
+    kind: deal
+    count: 15
+    external_key: "deal/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: lead_id
+        collection: lead
+        index: "=index"
+    fields:
+      amount_cents: "=(4 + index % 6) * 480000 * 12"
+      signed_on: "2026-08-15"
+      status: "{cycle:deal_status}"
+expect:
+  lead: 30
+  visit: 60
+  opportunity: 30
+  quote: 30
+  deal: 15

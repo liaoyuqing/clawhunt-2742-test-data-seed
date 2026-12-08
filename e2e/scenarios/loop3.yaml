@@ -1,0 +1,72 @@
+# S4-E2E-003 场景定义 · loop3 企业需求 / 资源供给 / 智能匹配
+# 前提：baseline 已灌入（供需双方都挂在其会员企业上）。
+scenario: loop3
+title: 资源对接链路（供给 10 / 需求 10 / 匹配 20）
+description: 覆盖企业需求发布、资源供给登记与匹配记录生成；匹配记录按需求各 2 条，供给按顺序错位引用。
+requires: [baseline]
+pools:
+  categories: [capital, talent, market, technology, policy]
+  demand_status: [open, matched, closed]
+  match_status: [proposed, accepted, rejected]
+imports:
+  org:
+    kind: organization
+    external_key: "e2e:baseline:org"
+  company:
+    kind: member_company
+    external_key_prefix: "e2e:baseline:company/"
+collections:
+  - id: supply
+    kind: supply
+    count: 10
+    external_key: "supply/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: company_id
+        collection: company
+        index: "=index"
+    fields:
+      title: "资源供给·示例会员企业{index:04d}"
+      category: "{cycle:categories}"
+      capacity: "可对接额度 {index} 档"
+      status: "{cycle:demand_status}"
+  - id: demand
+    kind: demand
+    count: 10
+    external_key: "demand/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: company_id
+        collection: company
+        index: "=index + 10"
+    fields:
+      title: "资源需求·示例会员企业{index:04d}"
+      category: "{cycle:categories}"
+      budget_cents: "=2000000 + index * 500000"
+      status: "{cycle:demand_status}"
+      valid_until: "2026-09-30"
+  - id: match
+    kind: match_record
+    per_parent: true
+    parent: demand
+    parent_ref: demand_id
+    count: 2
+    external_key: "match/{parent_index:03d}/{index:01d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: supply_id
+        collection: supply
+        index: "=(parent_index - 1) * 2 + index"
+    fields:
+      score: "=70 + index * 7"
+      status: "{cycle:match_status}"
+expect:
+  supply: 10
+  demand: 10
+  match_record: 20

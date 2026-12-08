@@ -1,0 +1,84 @@
+# S4-E2E-003 场景定义 · loop2 会员申请 → 审核 → 合同
+# 前提：baseline 已灌入（申请与合同挂在其组织 / 场地 / 会员企业上）。
+scenario: loop2
+title: 会员入会链路（申请 12 / 合同 12 / 联系人 12）
+description: 覆盖入会申请提交、审核状态流转与合同签订；合同与联系人挂到 baseline 会员企业，联系人一律非主联系人，避免与基线主联系人冲突。
+requires: [baseline]
+pools:
+  application_status: [submitted, reviewing, approved, rejected]
+  application_source: [website, referral, walk_in, event]
+  lease_status: [draft, active]
+collections:
+  - id: application
+    kind: member_application
+    count: 12
+    external_key: "application/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: site_id
+        collection: site
+        index: "1"
+    fields:
+      company_name: "入会申请企业{index:03d}"
+      credit_code: "92{index:016d}"
+      contact_name: "申请联系人{index:03d}"
+      contact_mobile: "137{index:04d}0000"
+      status: "{cycle:application_status}"
+      source: "{cycle:application_source}"
+      submitted_on: "2026-02-10"
+  - id: lease
+    kind: lease
+    count: 12
+    external_key: "lease/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: site_id
+        collection: site
+        index: "1"
+      - field: company_id
+        collection: company
+        index: "=index"
+    fields:
+      contract_no: "CT-L2-{index:04d}"
+      seat_count: "=6 + index % 4"
+      monthly_price_cents: 480000
+      start_on: "2026-03-01"
+      end_on: "2027-02-28"
+      status: "{cycle:lease_status}"
+  - id: contact
+    kind: member_contact
+    count: 12
+    external_key: "contact/{index:03d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: company_id
+        collection: company
+        index: "=index"
+    fields:
+      name: "入会联系人{index:03d}"
+      mobile: "136{index:04d}0000"
+      email: "join{index:03d}@example.test"
+      title: "行政"
+      role: "operations"
+      is_primary: false
+      status: "active"
+imports:
+  org:
+    kind: organization
+    external_key: "e2e:baseline:org"
+  site:
+    kind: site
+    external_key: "e2e:baseline:site"
+  company:
+    kind: member_company
+    external_key_prefix: "e2e:baseline:company/"
+expect:
+  member_application: 12
+  lease: 12
+  member_contact: 12

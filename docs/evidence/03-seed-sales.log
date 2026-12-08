@@ -1,0 +1,28 @@
+﻿# python -m e2e.tools.seed --scenario sales
+# exit=0 elapsed=1.4s
+scenario  : sales - �˵������ۣ����� 30 / �ݷ� 60 / �̻� 30 / ���� 30 / �ɽ� 15��
+target    : http://loopback:18321 (env=test)
+batch     : seed-sales-22f63ad8
+plan      : 165 records in 5 collections
+[warn] E2E_ENV is not set; assuming 'test' (set E2E_ENV explicitly in CI)
+imports   : org=1, site=1, staff=14
+
+object       created  skipped  failed  fallback
+-----------  -------  -------  ------  --------
+lead              30        0       0         0
+visit             60        0       0         0
+opportunity       30        0       0         0
+quote             30        0       0         0
+deal              15        0       0         0
+TOTAL            165        0       0         0
+
+verify (business list APIs, external_key_prefix=e2e:sales:)
+object       expected  actual  result
+-----------  --------  ------  ------
+lead               30      30    PASS
+visit              60      60    PASS
+opportunity        30      30    PASS
+quote              30      30    PASS
+deal               15      15    PASS
+result: PASS (created=165 skipped=0 failed=0) in 1.2s
+

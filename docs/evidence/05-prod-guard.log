@@ -1,0 +1,4 @@
+﻿# E2E_ENV=prod python -m e2e.tools.seed --scenario baseline
+# exit=3 (expected: non-zero)
+[error] refusing to run: E2E_ENV='prod' looks like production; this tooling writes and permanently deletes test data and never runs against prod
+

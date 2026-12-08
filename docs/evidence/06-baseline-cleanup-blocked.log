@@ -1,0 +1,71 @@
+﻿# python -m e2e.tools.cleanup --scenario baseline
+# exit=1 elapsed=6s
+batch     : seed-baseline-2abdc1af
+target    : http://loopback:18321 (env=test)
+[warn] E2E_ENV is not set; assuming 'test' (set E2E_ENV explicitly in CI)
+
+object           found  soft-del  already  blocked  purged  remaining
+---------------  -----  --------  -------  -------  ------  ---------
+workstation        300       300        0        0     300          0
+member_contact     300       300        0        0     300          0
+role_assignment     14        14        0        0      14          0
+member_company     100        80        0       20      80         20
+staff_user          14         0        0       14       0         14
+private_office      40        40        0        0      40          0
+open_zone            6         6        0        0       6          0
+floor                3         3        0        0       3          0
+price_rule_set       1         1        0        0       1          0
+tag_dictionary       1         1        0        0       1          0
+site                 1         0        0        1       0          1
+organization         1         0        0        1       0          1
+TOTAL              781       745        0       36     745         36
+
+live totals, all batches (before -> after)
+object              before  after
+------------------  ------  -----
+deal                    23     23
+demand                  10     10
+floor                    3      0
+knowledge_doc           12     12
+lead                    50     50
+lease                   12     12
+match_record            20     20
+member_application      12     12
+member_company         100     20
+member_contact         312     12
+open_zone                6      0
+opportunity             50     50
+organization             1      1
+price_rule_set           2      1
+private_office          40      0
+quote                   50     50
+role_assignment         14      0
+site                     1      1
+sop_template             6      6
+staff_user              14     14
+supply                  10     10
+tag_dictionary           2      1
+visit                  100    100
+workstation            300      0
+[error] member_company e2e:baseline:company/0001: HTTP 409 cannot delete member_company 8f2ca1e5b07b4508be2aa9b224da32e1: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0002: HTTP 409 cannot delete member_company d97f0e14dcd24afba96f109e651817b0: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0003: HTTP 409 cannot delete member_company 0bf632ee1c3648caa9b65eeb9bcf2ca5: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0004: HTTP 409 cannot delete member_company 76d8be9851464faea655419d3e2e10fb: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0005: HTTP 409 cannot delete member_company 1c549ffbeaee476c9f3e6f1e3cabe314: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0006: HTTP 409 cannot delete member_company b14367d6be724800b247284dbdc5fc13: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0007: HTTP 409 cannot delete member_company b2ea095022074df298c7a34bf1aaf95b: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0008: HTTP 409 cannot delete member_company 1d4e0c50762f4e5088f520d90440c895: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0009: HTTP 409 cannot delete member_company a1f5e6160c5549abbddac97b40ad2bd5: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0010: HTTP 409 cannot delete member_company 129e74de6b5b48ceb211f6a9f1d3529f: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0011: HTTP 409 cannot delete member_company 39a14932d29142f4be5e21e4cb030129: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0012: HTTP 409 cannot delete member_company 250a3196f1d04377b708ceacaca370b8: 1 live member_contact still reference it
+[error] member_company e2e:baseline:company/0013: HTTP 409 cannot delete member_company 9250ae913cff48309de05e511e868638: 1 live demand still reference it
+[error] member_company e2e:baseline:company/0014: HTTP 409 cannot delete member_company 650b881936fc4135ba0595e3389ac8bb: 1 live demand still reference it
+[error] member_company e2e:baseline:company/0015: HTTP 409 cannot delete member_company a323c4d2d6164b97b4e2fbd9a08e878e: 1 live demand still reference it
+[error] member_company e2e:baseline:company/0016: HTTP 409 cannot delete member_company c525387aa3d142909302207b646e23b9: 1 live demand still reference it
+[error] member_company e2e:baseline:company/0017: HTTP 409 cannot delete member_company 26398c0f385d4e27822cfeaae2f485f4: 1 live demand still reference it
+[error] member_company e2e:baseline:company/0018: HTTP 409 cannot delete member_company 7374aa1c617946ffb2b6b08dbe31aefe: 1 live demand still reference it
+[error] member_company e2e:baseline:company/0019: HTTP 409 cannot delete member_company 0412f46fe5a3470d95b083f4a4df9cd0: 1 live demand still reference it
+[error] member_company e2e:baseline:company/0020: HTTP 409 cannot delete member_company 2059cb69cf234365bbd29e72e9324bf9: 1 live demand still reference it
+[error] batch seed-baseline-2abdc1af still has 36 objects
+

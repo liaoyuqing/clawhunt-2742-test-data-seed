@@ -1,0 +1,241 @@
+# S4-E2E-003 场景定义 · baseline
+# 1 org / 1 site / 3 层 / 40 间独立办公室 / 6 个开放工位区（共 300 工位）
+# 100 家会员企业 / 300 名联系人 / 7 类角色员工各 2 人 / 价格规则 v1 / 标签字典 v1
+scenario: baseline
+title: 基线主数据（空间 / 会员 / 员工 / 价格 / 标签）
+description: 联调基线数据，loop1-loop4 与 sales 都以本场景为前提。全部为虚构数据，不指向任何真实企业或个人信息。
+requires: []
+pools:
+  tiers: [basic, silver, gold]
+  industries: [科技服务, 专业服务, 文化创意, 先进制造, 医疗健康]
+  company_status: [active, active, active, prospect]
+  contact_roles: [legal_rep, primary, finance]
+  staff_roles: [org_admin, space_manager, sales_rep, finance, crm_ops, reception, data_viewer]
+collections:
+  - id: org
+    kind: organization
+    count: 1
+    external_key: "org"
+    fields:
+      code: "DEMO-ORG"
+      name: "示例会员空间运营有限公司"
+      status: "active"
+  - id: site
+    kind: site
+    count: 1
+    parent: org
+    parent_ref: org_id
+    external_key: "site"
+    fields:
+      code: "DEMO-SITE-01"
+      name: "示例会员空间·示例中心"
+      timezone: "Asia/Shanghai"
+      address: "示例市示例区示例路 1 号"
+      status: "active"
+  - id: floor
+    kind: floor
+    count: 3
+    parent: site
+    parent_ref: site_id
+    external_key: "floor/{index:02d}"
+    fields:
+      code: "F{index:02d}"
+      name: "示例会员空间 {index} 层"
+      level: "=index"
+  - id: office
+    kind: private_office
+    count: 40
+    external_key: "office/{index:03d}"
+    links:
+      - field: site_id
+        collection: site
+        index: "1"
+      - field: floor_id
+        collection: floor
+        index: "=(index - 1) % 3 + 1"
+    fields:
+      code: "PO-{index:03d}"
+      name: "独立办公室 {index:03d}"
+      seats: 3
+      monthly_price_cents: 480000
+      status: "available"
+  - id: zone
+    kind: open_zone
+    count: 6
+    external_key: "zone/{index:02d}"
+    links:
+      - field: site_id
+        collection: site
+        index: "1"
+      - field: floor_id
+        collection: floor
+        index: "=(index - 1) % 3 + 1"
+    fields:
+      code: "Z-{index:02d}"
+      name: "开放工位区 {index} 区"
+      seats: 30
+      monthly_price_cents: 120000
+      status: "available"
+  - id: office_seat
+    kind: workstation
+    per_parent: true
+    parent: office
+    parent_ref: office_id
+    count: 3
+    external_key: "ws/office/{parent_index:03d}/{index:01d}"
+    links:
+      - field: site_id
+        collection: site
+        index: "1"
+    fields:
+      code: "PO-{parent_index:03d}-S{index:01d}"
+      seat_type: "private_office"
+      status: "available"
+  - id: zone_seat
+    kind: workstation
+    per_parent: true
+    parent: zone
+    parent_ref: zone_id
+    count: 30
+    external_key: "ws/zone/{parent_index:02d}/{index:02d}"
+    links:
+      - field: site_id
+        collection: site
+        index: "1"
+    fields:
+      code: "Z-{parent_index:02d}-S{index:02d}"
+      seat_type: "open_zone"
+      status: "available"
+  - id: company
+    kind: member_company
+    count: 100
+    external_key: "company/{index:04d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+      - field: primary_site_id
+        collection: site
+        index: "1"
+    fields:
+      code: "CO-{index:04d}"
+      name: "示例会员企业{index:04d}有限公司"
+      credit_code: "91{index:016d}"
+      tier: "{cycle:tiers}"
+      industry: "{cycle:industries}"
+      status: "{cycle:company_status}"
+      member_since: "2026-01-15"
+  - id: contact
+    kind: member_contact
+    per_parent: true
+    parent: company
+    parent_ref: company_id
+    count: 3
+    external_key: "contact/{parent_index:04d}/{index:02d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      name: "示例联系人{parent_index:04d}-{index:02d}"
+      mobile: "138{parent_index:04d}{index:04d}"
+      email: "contact{parent_index:04d}{index:02d}@example.test"
+      title: "{cycle:industries}"
+      role: "{cycle:contact_roles}"
+      is_primary: "=index == 2"
+      status: "active"
+  - id: staff
+    kind: staff_user
+    count: 14
+    external_key: "staff/{index:02d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      username: "staff{index:02d}"
+      display_name: "示例员工{index:02d}"
+      email: "staff{index:02d}@example.test"
+      status: "active"
+  - id: staff_role
+    kind: role_assignment
+    per_parent: true
+    parent: staff
+    parent_ref: user_id
+    count: 1
+    external_key: "role/{parent_index:02d}"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      role: "{parent_cycle:staff_roles}"
+      scope: "org"
+  - id: price_rule
+    kind: price_rule_set
+    count: 1
+    external_key: "price/version-1"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      version: 1
+      currency: "CNY"
+      effective_from: "2026-01-01"
+      status: "draft"
+      rules:
+        - code: "OFFICE-STD"
+          unit: "seat_month"
+          amount_cents: 480000
+        - code: "ZONE-STD"
+          unit: "seat_month"
+          amount_cents: 120000
+        - code: "ROOM-DAY"
+          unit: "room_day"
+          amount_cents: 80000
+  - id: tag_dict
+    kind: tag_dictionary
+    count: 1
+    external_key: "tags/version-1"
+    links:
+      - field: org_id
+        collection: org
+        index: "1"
+    fields:
+      version: 1
+      status: "draft"
+      dictionaries:
+        - code: "industry"
+          name: "行业"
+          values: [科技服务, 专业服务, 文化创意, 先进制造, 医疗健康]
+        - code: "company_tier"
+          name: "会员等级"
+          values: [basic, silver, gold]
+        - code: "space_type"
+          name: "空间类型"
+          values: [private_office, open_zone, meeting_room]
+actions:
+  - id: activate_price_rules
+    collection: price_rule
+    path: "/api/v1/_admin/pricing/rule-sets/{id}/activate"
+    method: POST
+    via: admin
+  - id: activate_tag_dictionary
+    collection: tag_dict
+    path: "/api/v1/_admin/tags/dictionaries/{id}/activate"
+    method: POST
+    via: admin
+expect:
+  organization: 1
+  site: 1
+  floor: 3
+  private_office: 40
+  open_zone: 6
+  workstation: 300
+  member_company: 100
+  member_contact: 300
+  staff_user: 14
+  role_assignment: 14
+  price_rule_set: 1
+  tag_dictionary: 1

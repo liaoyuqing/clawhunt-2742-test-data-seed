@@ -1,0 +1,12 @@
+﻿python : ................................................
+At line:1 char:129
++ ... ew($false); python -m unittest discover -s tests *> ..\test-run6.log; ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.................................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 48 tests in 157.798s
+
+OK
+
