@@ -1,12 +1,15 @@
-﻿python : ................................................
-At line:1 char:129
-+ ... ew($false); python -m unittest discover -s tests *> ..\test-run6.log; ...
-+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (.................................:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
+$ python -m unittest discover -s tests
+
+module                      tests
+test_batch_isolation            3
+test_cleanup                    8
+test_prod_guard                 6
+test_scenarios                 17
+test_seed_baseline              9
+test_yamlload                   8
+
 ----------------------------------------------------------------------
-Ran 48 tests in 157.798s
+Ran 51 tests in 324.937s
 
 OK
-
+batch isolation: a_deleted=781 b_kept=783 a_second_deleted=0

@@ -100,8 +100,8 @@ class StubCase(unittest.TestCase):
             raw = response.read()
         return json.loads(raw.decode("utf-8")) if raw else None
 
-    def requests(self):
-        return self.api("/api/v1/_test/requests", {"limit": 500})["items"]
+    def requests(self, limit: int = 500):
+        return self.api("/api/v1/_test/requests", {"limit": limit})["items"]
 
     def request_counts(self):
         return self.api("/api/v1/_test/requests", {"limit": 1})["counts"]

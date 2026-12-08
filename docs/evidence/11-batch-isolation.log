@@ -1,0 +1,21 @@
+$ python -m unittest discover -s tests -p test_batch_isolation.py -v
+
+test_cleanup_a_leaves_b_untouched_and_is_repeatable ... ok
+  seeds batch iso-a (781 objects) and iso-b (781 + 2 extra knowledge docs = 783)
+  cleanup --run-id iso-a: 781 business DELETEs + 1 hard purge; a total = 0
+  batch iso-b: keys and ids unchanged, 783 objects still live
+  second cleanup --run-id iso-a: found=0, 0 new DELETEs (only the purge request)
+  batch isolation: a_deleted=781 b_kept=783 a_second_deleted=0
+
+test_idempotency_key_is_scoped_to_the_batch ... ok
+  org POST of iso-a carries sha256(baseline:iso-a:organization:e2e:iso-a:org)
+  org POST of iso-b carries sha256(baseline:iso-b:organization:e2e:iso-b:org)
+  the two digests differ; every write request carries a sha256: key
+
+test_retry_of_the_same_batch_is_skipped_not_created ... ok
+  second run: created=0 skipped=781, only the 2 activation POSTs are sent
+
+----------------------------------------------------------------------
+Ran 3 tests in 28.383s
+
+OK

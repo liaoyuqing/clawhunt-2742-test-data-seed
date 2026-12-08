@@ -57,7 +57,8 @@ CREATE TABLE IF NOT EXISTS requests (
     ts     TEXT NOT NULL,
     method TEXT NOT NULL,
     path   TEXT NOT NULL,
-    status INTEGER NOT NULL
+    status INTEGER NOT NULL,
+    idempotency_key TEXT
 );
 """
 
@@ -314,11 +315,14 @@ class Store:
         }
 
     # -- request log -------------------------------------------------------
-    def record_request(self, method: str, path: str, status: int) -> None:
+    def record_request(
+        self, method: str, path: str, status: int, idempotency_key: str | None = None
+    ) -> None:
         with self._lock:
             self._conn.execute(
-                "INSERT INTO requests (ts, method, path, status) VALUES (?,?,?,?)",
-                (_now(), method, path, status),
+                "INSERT INTO requests (ts, method, path, status, idempotency_key)"
+                " VALUES (?,?,?,?,?)",
+                (_now(), method, path, status, idempotency_key),
             )
             self._conn.commit()
 

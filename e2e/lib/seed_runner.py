@@ -1,13 +1,22 @@
 """Seed execution engine: plan -> idempotent writes -> verification.
 
 The runner is deliberately sequential: object creation order is the dependency
-order declared by the scenario, and every write carries the deterministic
-external_key as an Idempotency-Key header. A concurrent duplicate is therefore
-a harmless 409 that is counted as "skipped", never as "failed".
+order declared by the scenario. Two different keys are involved and they are not
+the same thing:
+
+* external_key (e2e:<scenario>:<collection>/<index>) is the natural key of the
+  record; the API rejects a second live object with the same value, so a re-seed
+  is a harmless 409 counted as skipped (the ticket's cross-batch de-duplication
+  requirement).
+* the Idempotency-Key header is derived as
+  sha256(scenario:run_id:object_type:external_key); it protects a retry of the
+  same batch and, because the batch id is part of the digest, it never swallows
+  a write that belongs to a different batch.
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 import time
 from dataclasses import dataclass, field
@@ -288,7 +297,7 @@ class SeedRunner:
             response = self.client.post(
                 part.path,
                 body,
-                idempotency_key=key,
+                idempotency_key=self._idempotency_key(record),
                 extra_headers={"X-E2E-Batch": self.run_id},
             )
             if response.status in (200, 201):
@@ -341,7 +350,11 @@ class SeedRunner:
                     if not object_id:
                         failures += 1
                         continue
-                    response = self.client.post(action.path.format(id=object_id), body={})
+                    response = self.client.post(
+                        action.path.format(id=object_id),
+                        body={},
+                        idempotency_key=self._action_idempotency_key(action.id, object_id),
+                    )
                     calls += 1
                     if not response.ok:
                         failures += 1
@@ -385,6 +398,30 @@ class SeedRunner:
         if self.prefix == self.plan.prefix:
             return record.external_key
         return self.prefix + record.external_key[len(self.plan.prefix):]
+
+    def _action_idempotency_key(self, action_id: str, object_id: str) -> str:
+        """Retry key for an activation: same batch + same action + same object."""
+        material = "%s:%s:action:%s:%s" % (
+            self.scenario.name,
+            self.run_id,
+            action_id,
+            object_id,
+        )
+        return "sha256:" + hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+    def _idempotency_key(self, record: PlannedRecord) -> str:
+        """Retry key for one write: same batch + same object -> same key.
+
+        The batch id is part of the digest, so two independent batches that
+        happen to share an object type never collapse into one another.
+        """
+        material = "%s:%s:%s:%s" % (
+            self.scenario.name,
+            self.run_id,
+            record.kind,
+            self._external_key(record),
+        )
+        return "sha256:" + hashlib.sha256(material.encode("utf-8")).hexdigest()
 
     def _payload_for(self, record: PlannedRecord) -> dict[str, Any]:
         body: dict[str, Any] = dict(record.fields)

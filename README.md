@@ -4,8 +4,10 @@ S4-E2E-003 的测试环境场景灌数与按批次清理工具：`e2e/tools/seed
 业务数据，`e2e/tools/cleanup.py` 按批次号先走业务软删、再走测试环境专属硬删。全部数据为虚构
 示例（`示例会员空间` / `循环线索企业001` / `@example.test` 邮箱），不指向任何真实客户。
 
-- 纯 Python 3.11 标准库实现，**零第三方依赖**（`PyYAML` 只用于可选的交叉校验脚本）。
-- 显式 `external_key` 幂等：同一场景重复执行不新增对象，只记 `skipped`。
+- **运行期仅 Python 3.11 标准库**：`seed.py` / `cleanup.py` / 桩后端不需要任何第三方包。
+  复核期才用 `PyYAML==6.0.2`（`requirements-dev.txt`）驱动 `scripts/crosscheck.py`，用另一套成熟
+  解析器交叉验证仓库自带的零依赖 YAML 子集解析器；未安装 PyYAML 时该脚本打印跳过提示，其余功能不受影响。
+- 显式 `external_key` 幂等（跨批次去重）+ 批次内 `Idempotency-Key` 幂等（重试去重）：同一场景重复执行不新增对象，只记 `skipped`。
 - 数据只经业务接口写入；只有两处「后端没有业务接口」的激活动作走管理接口，并在报告里单列
   `fallback` 计数，`--strict-business` 可让它们直接失败。
 - `E2E_ENV=prod`（及 `production/live/prd`）在建立连接之前就以退出码 3 拒绝运行。
@@ -18,7 +20,7 @@ e2e/
   mock/           参考桩后端（SQLite + http.server），实现被调用的 S2-CRM/IAM/SPACE 接口
   scenarios/      baseline.yaml + loop1..loop4.yaml + sales.yaml
   tools/          seed.py、cleanup.py 两个命令行入口
-tests/            48 条 unittest（进程内桩，无需外部数据库）
+tests/            51 条 unittest（进程内桩，无需外部数据库）
 scripts/          crosscheck.py（YAML 交叉校验）、run-local-e2e.ps1（一键本地演练）
 docs/evidence/    实测日志（灌数、幂等、生产守卫、批次清理、单元测试）
 ```
@@ -54,9 +56,18 @@ python -m e2e.tools.cleanup --run-id seed-loop1-<digest>      # 只清这一个�
 
 ## 幂等与批次
 
-- `external_key` 由「场景 + 集合 + 序号」拼成，例如 `e2e:baseline:office/017`、
-  `e2e:sales:quote/030`；它同时作为 `Idempotency-Key` 请求头。重复执行时已存在的对象返回
+写入幂等由两层组成，解决的问题不同：
+
+- **`external_key`（业务唯一键，跨批次去重，工单要求）**：由「场景 + 集合 + 序号」拼成，例如
+  `e2e:baseline:office/017`、`e2e:sales:quote/030`；显式 `--run-id` 时前缀换成该批次，即
+  `e2e:<run-id>:<集合>/<序号>`。重复执行同一场景/批次时，已存在对象返回
   409 `DUPLICATE_EXTERNAL_KEY`，统一记为 `skipped`，不算失败。
+- **`Idempotency-Key`（请求幂等键，批次内重试去重）**：每个写请求携带
+  `sha256("<scenario>:<run_id>:<object_type>:<external_key>")`。同批次的网络重试或并发重复提交
+  只落一条数据；不同批次因 `run_id` 不同而得到不同 key，因此不会互相吞掉写入。
+- 两者互不替代：`external_key` 决定「对象是否已存在」，`Idempotency-Key` 决定「这次请求是否已执行」。
+  `tests/test_batch_isolation.py` 对两者分别断言：同批次重跑 `created=0 skipped=781`（仅 2 次激活动作）；
+  批次 A、B 的请求 key 互不相同；清理 A 之后 B 的 783 条对象与 id 集合完全不变，二次清理 A 新增删除为 0。
 - `run_id` 默认由「场景名 + 计划摘要」派生（`seed-<scenario>-<sha1 前 8 位>`），场景文件微调后
   重跑仍落在同一批次；显式 `--run-id` 可让同一场景并存多个独立批次（`e2e:<run-id>:` 命名空间），
   此时组织业务编码自动加批次后缀，避免两个租户抢同一个全局编码。
@@ -89,7 +100,7 @@ python -m e2e.tools.cleanup --run-id seed-loop1-<digest>      # 只清这一个�
 ## 本地验证
 
 ```powershell
-python -m unittest discover -s tests        # 48 条，约 2.5 分钟，进程内桩
+python -m unittest discover -s tests        # 51 条，约 4 分钟，进程内桩
 python scripts\crosscheck.py                # 自研 YAML 子集解析器 vs PyYAML + 场景期望值
 powershell -ExecutionPolicy Bypass -File scripts\run-local-e2e.ps1   # 一键演练，证据落 docs\evidence
 ```
@@ -112,7 +123,8 @@ powershell -ExecutionPolicy Bypass -File scripts\run-local-e2e.ps1   # 一键演
 | `07-cleanup-*.log` | 各批次清理明细（found / soft-deleted / blocked / purged / remaining） |
 | `08-baseline-cleanup.log` | 依赖清空后 baseline 正常清空 |
 | `09-stats-after-cleanup.log` | 存活对象 `total: 0` |
-| `10-unittest.log` | 48 条单测全绿 |
+| `10-unittest.log` | 51 条单测全绿 |
+| `11-batch-isolation.log` | 双批次隔离的可复算计数：A 删除 781 / B 保留 783 / A 二次删除 0，请求 key 按批次区分 |
 
 ## 验收对照
 
@@ -121,7 +133,7 @@ powershell -ExecutionPolicy Bypass -File scripts\run-local-e2e.ps1   # 一键演
 | AC1 baseline 后企业 100 / 联系人 300 / 工位 300 | `tests/test_seed_baseline.py` + 真实 CLI 跑桩后端 | `01-baseline-seed.log` 的 verify 表 |
 | AC2 连跑两次计数不变、无新增 | `test_second_run_sends_no_create_requests`（写请求数只差 2 次激活） | `02-baseline-reseed.log` |
 | AC3 `E2E_ENV=prod` 非零退出且零请求 | `tests/test_prod_guard.py`（子进程退出码 3 + 桩后端请求数前后一致） | `05-prod-guard.log` |
-| AC4 `cleanup --run-id A` 后 A 为 0、B 不变 | `tests/test_cleanup.py`（含跨批次引用被阻塞的用例） | `06`/`07`/`08`/`09` |
+| AC4 `cleanup --run-id A` 后 A 为 0、B 不变 | `tests/test_cleanup.py` + `tests/test_batch_isolation.py`（A 781 / B 783，二次清理 0 新增删除） | `06`/`07`/`08`/`09`/`11` |
 
 ## 已知限制
 
@@ -133,7 +145,8 @@ powershell -ExecutionPolicy Bypass -File scripts\run-local-e2e.ps1   # 一键演
   即可，无需改代码。
 - 幂等以 `external_key` 为唯一依据：若在两次执行之间手工改过某个对象的业务字段，工具不会覆盖它
   （只跳过），需要改数据时用新的 `--run-id`。
-- 并发保护依赖 `Idempotency-Key` 与 409 回查；两个进程同时灌同一批次时，后到的进程计入 `skipped`。
+- 并发保护依赖批次内 `Idempotency-Key` 与 409 回查；两个进程同时灌同一批次时，后到的进程计入 `skipped`，
+  不同批次各有自己的 key，不会互相覆盖。
 - Windows 上大量短连接会耗尽动态端口（WinError 10048），客户端已改为 keep-alive 复用单条连接；
   桩后端使用 HTTP/1.1 + `Content-Length`，与真实网关行为一致。
 

@@ -127,7 +127,9 @@ class _Handler(BaseHTTPRequestHandler):
                 "error": {"code": "INTERNAL_ERROR", "message": "%s: %s" % (type(exc).__name__, exc)}
             }
         self._respond(status, payload)
-        self.server.store.record_request(method, path, status)
+        self.server.store.record_request(
+            method, path, status, self.headers.get("Idempotency-Key")
+        )
 
     def _respond(self, status: int, payload: Any) -> None:
         body = b""

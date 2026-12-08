@@ -8,6 +8,7 @@ rows that still have live children in another batch.
 
 from __future__ import annotations
 
+import hashlib
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -207,7 +208,13 @@ class CleanupRunner:
         return items
 
     def _purge(self) -> dict[str, Any]:
-        response = self.client.post("/api/v1/_test/cleanup", body={"run_id": self.run_id})
+        material = "cleanup:%s:purge:%s" % (self.run_id, self.run_id)
+        key = "sha256:" + hashlib.sha256(material.encode("utf-8")).hexdigest()
+        response = self.client.post(
+            "/api/v1/_test/cleanup",
+            body={"run_id": self.run_id},
+            idempotency_key=key,
+        )
         if not response.ok:
             raise RuntimeError(
                 "hard purge failed for %s: HTTP %s %s"
